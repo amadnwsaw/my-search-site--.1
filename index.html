@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NovaSeek</title>
+  <script async src="https://cse.google.com/cse.js?cx=76e60e0b344e64b97"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Roboto&display=swap" rel="stylesheet" />
+  <style>
+    /* 略去 reset，主體樣式同上 */
+    body {
+      margin: 0; padding: 24px 16px;
+      font-family: 'Roboto', sans-serif;
+      background: #0a0a1a;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-size: cover;
+      background-position: center;
+      transition: background 0.6s ease;
+    }
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.4rem;
+      color: #a178ff;
+      margin-bottom: 20px;
+    }
+    #authButton {
+      position: absolute;
+      top: 20px; right: 20px;
+      background: linear-gradient(135deg, #7050ff, #512ecc);
+      color: white;
+      border: none;
+      border-radius: 24px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 0 10px #7050ffaa;
+    }
+    #authPopup {
+      position: absolute;
+      top: 60px; right: 20px;
+      background: #1c1c40;
+      border-radius: 14px;
+      padding: 24px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 0 10px #000;
+      z-index: 1000;
+    }
+    #authPopup.active {
+      display: flex;
+    }
+    #authPopup input, #authPopup button {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      width: 100%;
+    }
+    #authPopup button {
+      background: linear-gradient(135deg, #7050ff, #512ecc);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .background-toggle {
+      margin: 24px 0;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #7050ff, #512ecc);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .gcse-search {
+      width: 100%;
+      max-width: 960px;
+    }
+  </style>
+</head>
+<body>
+  <div class="logo">NovaSeek</div>
+  <button id="authButton">登入</button>
+  <div id="authPopup"></div>
+
+  <div class="gcse-search"></div>
+  <button class="background-toggle">切換背景</button>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA7K4x1Di_xUaVt7MF08LfumJxc10dqa3c",
+      authDomain: "sample-firebase-ai-app-df21b.firebaseapp.com",
+      projectId: "sample-firebase-ai-app-df21b",
+      storageBucket: "sample-firebase-ai-app-df21b.appspot.com",
+      messagingSenderId: "762970139210",
+      appId: "1:762970139210:web:149e9ab5e9593a484cd4b3"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const authButton = document.getElementById("authButton");
+    const authPopup = document.getElementById("authPopup");
+
+    let isLoginMode = true;
+
+    function renderAuthForm(user) {
+      if (user) {
+        authPopup.innerHTML = `
+          <div style="color:#fff;">歡迎，${user.email}</div>
+          <button id="logoutBtn">登出</button>
+        `;
+        document.getElementById("logoutBtn").onclick = async () => {
+          await signOut(auth);
+          authPopup.classList.remove("active");
+        };
+      } else if (isLoginMode) {
+        authPopup.innerHTML = `
+          <input type="email" id="email" placeholder="Email" />
+          <input type="password" id="password" placeholder="密碼" />
+          <button id="loginBtn">登入</button>
+          <small style="color:#aaa;cursor:pointer;" id="switchToRegister">還沒有帳號？註冊</small>
+        `;
+        document.getElementById("loginBtn").onclick = async () => {
+          const email = document.getElementById("email").value;
+          const password = document.getElementById("password").value;
+          try {
+            await signInWithEmailAndPassword(auth, email, password);
+            authPopup.classList.remove("active");
+          } catch (e) {
+            alert("登入失敗：" + e.message);
+          }
+        };
+        document.getElementById("switchToRegister").onclick = () => {
+          isLoginMode = false;
+          renderAuthForm();
+        };
+      } else {
+        authPopup.innerHTML = `
+          <input type="text" id="name" placeholder="名稱" />
+          <input type="email" id="email" placeholder="Email" />
+          <input type="password" id="password" placeholder="密碼 (至少6字元)" />
+          <button id="registerBtn">註冊</button>
+          <small style="color:#aaa;cursor:pointer;" id="switchToLogin">已有帳號？登入</small>
+        `;
+        document.getElementById("registerBtn").onclick = async () => {
+          const email = document.getElementById("email").value;
+          const password = document.getElementById("password").value;
+          const name = document.getElementById("name").value;
+          try {
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            await updateProfile(cred.user, { displayName: name });
+            authPopup.classList.remove("active");
+          } catch (e) {
+            alert("註冊失敗：" + e.message);
+          }
+        };
+        document.getElementById("switchToLogin").onclick = () => {
+          isLoginMode = true;
+          renderAuthForm();
+        };
+      }
+    }
+
+    authButton.onclick = () => {
+      authPopup.classList.toggle("active");
+      renderAuthForm(auth.currentUser);
+    };
+
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        authButton.textContent = user.email[0].toUpperCase();
+      } else {
+        authButton.textContent = "登入";
+      }
+    });
+
+    // 背景切換
+    const bgList = [
+      "url('https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1920&q=80')", // 太空
+      "url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80')", // 賽博龐克
+      "url('https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=1920&q=80')", // AI 科技
+      "linear-gradient(135deg, #1a1a2e, #16213e)", // 夜間黑
+      "url('https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?auto=format&fit=crop&w=1920&q=80')" // 自訂（示範）
+    ];
+    let bgIndex = 0;
+    const btn = document.querySelector('.background-toggle');
+    btn.onclick = () => {
+      bgIndex = (bgIndex + 1) % bgList.length;
+      document.body.style.backgroundImage = bgList[bgIndex];
+    };
+    document.body.style.backgroundImage = bgList[0];
+  </script>
+</body>
+</html>
+
